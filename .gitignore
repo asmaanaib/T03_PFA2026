@@ -1,0 +1,15 @@
+﻿.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.ruff_cache/
+.env
+data/raw/*.csv
+data/processed/*.parquet
+data/reference/*.parquet
+feature_store/data/
+mlruns/
+mlartifacts/
+reports/*.html
+reports/*.json

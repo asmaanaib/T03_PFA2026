@@ -1,0 +1,24 @@
+# Liste des features partagée Lot 1 (Feast) -> Lot 2 (entraînement) -> Lot 3 (API).
+# BROUILLON v0 : à figer en Séance 3, après l'exploration du jeu UCI (étape 1).
+version: 0
+dataset: "UCI - Default of Credit Card Clients (id 350)"
+entity:
+  name: client
+  join_key: client_id
+timestamp_field: event_timestamp
+target: default_next_month
+features:
+  # Statiques
+  - limit_bal
+  - sex
+  - education
+  - marriage
+  - age
+  # Dynamiques (calculées par snapshot mensuel à l'étape 1)
+  - pay_status_last
+  - bill_amt_last
+  - pay_amt_last
+  - avg_bill_amt_3m
+  - avg_pay_amt_3m
+  - utilization_ratio
+  - months_late_3m

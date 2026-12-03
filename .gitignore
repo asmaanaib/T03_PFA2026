@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets
+.env
+
+# Données (seuls les .gitkeep sont versionnés)
+data/raw/*
+data/processed/*
+data/quarantine/*
+!data/**/.gitkeep
+
+# Artefacts locaux
+mlruns/
+mlartifacts/
+reports/
+logs/
+*.db

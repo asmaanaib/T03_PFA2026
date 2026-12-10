@@ -13,3 +13,7 @@ mlruns/
 mlartifacts/
 reports/*.html
 reports/*.json
+
+# Home Credit brut et base SQLite MLflow locale
+data/raw/home_credit/
+mlflow.db

@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import json
 from pathlib import Path
@@ -16,27 +16,29 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
-FEATURE_COLUMNS: list[str] = [
-    "limit_bal",
-    "age",
-    "avg_bill_amt",
-    "avg_pay_amt",
-    "pay_to_bill_ratio",
-    "max_delay_months",
-    "late_months_count",
-]
+EXCLUDED_COLUMNS: set[str] = {
+    "client_id",
+    "event_timestamp",
+    "default_payment_next_month",
+}
 TARGET_COLUMN = "default_payment_next_month"
+
+
+def get_feature_columns(df: pd.DataFrame) -> list[str]:
+    return [c for c in df.columns if c not in EXCLUDED_COLUMNS]
 
 
 def load_dataset(parquet_path: Path) -> tuple[pd.DataFrame, pd.Series]:
     df = pd.read_parquet(parquet_path)
-    missing_cols = [c for c in FEATURE_COLUMNS + [TARGET_COLUMN] if c not in df.columns]
-    if missing_cols:
-        raise ValueError(f"Colonnes manquantes dans le Parquet : {missing_cols}")
+    if TARGET_COLUMN not in df.columns:
+        raise ValueError(f"Colonne cible manquante dans le Parquet : {TARGET_COLUMN}")
 
-    x = df[FEATURE_COLUMNS].copy()
-    x = x.replace([np.inf, -np.inf], np.nan).dropna()
-    y = df.loc[x.index, TARGET_COLUMN].astype(int)
+    feature_cols = get_feature_columns(df)
+    if not feature_cols:
+        raise ValueError("Aucune colonne de features exploitable trouvee dans le Parquet.")
+
+    x = df[feature_cols].replace([np.inf, -np.inf], np.nan).fillna(0.0).astype(np.float32)
+    y = df[TARGET_COLUMN].astype(np.int8)
     return x, y
 
 
@@ -68,7 +70,7 @@ def evaluate_model(model: Pipeline, x_test: pd.DataFrame, y_test: pd.Series) -> 
 
 
 def run_baseline(
-    parquet_path: str = "data/processed/credit_features.parquet",
+    parquet_path: str = "data/processed/home_credit_features.parquet",
     test_size: float = 0.2,
     random_state: int = 42,
 ) -> dict[str, float]:

@@ -1,9 +1,8 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import json
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 from sklearn.metrics import (
     f1_score,
@@ -14,7 +13,7 @@ from sklearn.metrics import (
 from sklearn.model_selection import train_test_split
 from xgboost import XGBClassifier
 
-from src.models.train_baseline import FEATURE_COLUMNS, TARGET_COLUMN, load_dataset
+from src.models.train_baseline import TARGET_COLUMN, load_dataset
 
 
 def build_xgboost_model(
@@ -29,6 +28,7 @@ def build_xgboost_model(
         colsample_bytree=0.8,
         scale_pos_weight=scale_pos_weight,
         eval_metric="logloss",
+        tree_method="hist",
         random_state=random_state,
         n_jobs=-1,
     )
@@ -50,7 +50,7 @@ def evaluate_classifier(
 
 
 def run_xgboost(
-    parquet_path: str = "data/processed/credit_features.parquet",
+    parquet_path: str = "data/processed/home_credit_features.parquet",
     test_size: float = 0.2,
     random_state: int = 42,
 ) -> dict[str, float]:

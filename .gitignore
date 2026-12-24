@@ -8,6 +8,8 @@ __pycache__/
 data/raw/*.csv
 data/processed/*.parquet
 data/reference/*.parquet
+data/quarantine/*.parquet
+data/predictions/
 feature_store/data/
 mlruns/
 mlartifacts/

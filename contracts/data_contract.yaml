@@ -1,38 +1,21 @@
+# Contrat des donnees brutes Home Credit (RF-01).
+# La liste des features est dans home_credit_features.yaml.
 dataset:
-  name: default_of_credit_card_clients
+  name: home_credit_credit_risk
+  raw_key: case_id
+  raw_timestamp: date_decision
+  raw_target: target
   entity_key: client_id
   timestamp_column: event_timestamp
   target_column: default_payment_next_month
 
 required_raw_columns:
-  - client_id
-  - limit_bal
-  - sex
-  - education
-  - marriage
-  - age
-  - pay_0
-  - pay_2
-  - pay_3
-  - pay_4
-  - pay_5
-  - pay_6
-  - bill_amt1
-  - bill_amt2
-  - bill_amt3
-  - bill_amt4
-  - bill_amt5
-  - bill_amt6
-  - pay_amt1
-  - pay_amt2
-  - pay_amt3
-  - pay_amt4
-  - pay_amt5
-  - pay_amt6
+  base: [case_id, date_decision, target]
+  static: [case_id, annuity_780A, credamount_770A]
 
 quality_rules:
-  client_id_gt: 0
-  limit_bal_gt: 0
-  age_min: 18
-  age_max: 100
+  key_min: 0
   target_values: [0, 1]
+  non_negative: [annuity_780A, credamount_770A]
+  # Au-dela de ce taux de lignes rejetees, l'ingestion echoue.
+  max_reject_ratio: 0.05

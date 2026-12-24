@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+
 import pandas as pd
 import streamlit as st
 
@@ -9,28 +10,32 @@ STATE_FILE = Path("data/processed/project_progress.json")
 STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
 
 DEFAULT_STEPS = [
-    {"step": "1. Pipeline donnees & features (1.52M lignes, 272 cols)", "status": "Termine", "notes": "home_credit_features.parquet pret"},
-    {"step": "2. Feature Store Feast", "status": "Termine", "notes": "Mis a jour pour 272 features"},
-    {"step": "3. Baseline & XGBoost (200 -> 400 arbres)", "status": "Termine", "notes": "AUC ~0.7861, Recall@0.50 ~0.6677"},
-    {"step": "4. Notebook evaluation (ROC, PR, seuils)", "status": "En pause", "notes": "Pause demandee pour creer l'interface de suivi"},
-    {"step": "5. Features v2 (ratios metier & gestion des NaN)", "status": "A faire", "notes": "A reprendre apres l'interface"},
-    {"step": "6. Ajustement modele & seuil final", "status": "A faire", "notes": "Apres v2 des features"},
+    {"step": "1. Pipeline donnees & features (1.53M lignes, 150 features)", "status": "Termine", "notes": "13 sources, lignes invalides en quarantaine"},
+    {"step": "2. Feature Store Feast", "status": "Termine", "notes": "150 features, 7 derniers jours materialises"},
+    {"step": "3. Baseline & XGBoost (reglage sur validation)", "status": "Termine", "notes": "Decoupage temporel"},
+    {"step": "4. API /predict (Feast + champion MLflow)", "status": "Termine", "notes": "Predictions journalisees"},
+    {"step": "5. Notebook evaluation (ROC, PR, seuils)", "status": "A faire", "notes": "A executer apres l'entrainement"},
+    {"step": "6. Docker Compose & CI", "status": "A faire", "notes": ""},
+    {"step": "7. Planification, alertes, reentrainement", "status": "A faire", "notes": ""},
 ]
 
+# Decoupage temporel (20 % les plus recents en test).
 DEFAULT_RUNS = [
-    {"Run": "XGBoost 200 arbres", "ROC-AUC": 0.7780, "PR-AUC": 0.1267, "Recall@0.50": 0.6574, "Precision@0.50": None, "F1@0.50": None},
-    {"Run": "XGBoost 400 arbres", "ROC-AUC": 0.7861, "PR-AUC": 0.1330, "Recall@0.50": 0.6677, "Precision@0.50": 0.0797, "F1@0.50": 0.1424},
+    {"Run": "Regression logistique (131 features)", "ROC-AUC": 0.7622, "PR-AUC": 0.0920, "Recall@0.50": 0.7180, "Precision@0.50": 0.0597, "F1@0.50": 0.1103},
+    {"Run": "XGBoost 400 arbres (131 features)", "ROC-AUC": 0.8017, "PR-AUC": 0.1400, "Recall@0.50": 0.7628, "Precision@0.50": 0.0654, "F1@0.50": 0.1205},
+    {"Run": "XGBoost final (150 features, seuil 0.122)", "ROC-AUC": 0.8541, "PR-AUC": 0.1893, "Recall@0.50": None, "Precision@0.50": None, "F1@0.50": None},
 ]
+DEFAULT_NOTE = "Lancer train_flow sur la base MLflow du projet, puis executer le notebook."
 
 if STATE_FILE.exists():
     saved = json.loads(STATE_FILE.read_text(encoding="utf-8"))
     steps_data = saved.get("steps", DEFAULT_STEPS)
     runs_data = saved.get("runs", DEFAULT_RUNS)
-    pause_note = saved.get("pause_note", "Pause sur l'evaluation / Recall apres le test 200 vs 400 arbres.")
+    pause_note = saved.get("pause_note", DEFAULT_NOTE)
 else:
     steps_data = DEFAULT_STEPS
     runs_data = DEFAULT_RUNS
-    pause_note = "Pause sur l'evaluation / Recall apres le test 200 vs 400 arbres."
+    pause_note = DEFAULT_NOTE
 
 st.title("mlops-t03-platform — Suivi d'avancement")
 st.info(f"**Point de reprise noté :** {pause_note}")

@@ -1,50 +1,35 @@
-﻿from datetime import timedelta
-from pathlib import Path
+﻿"""Definitions Feast (Feature-as-Code), derivees de contracts/home_credit_features.yaml."""
 
-from feast import Entity, FeatureView, Field, FileSource
-from feast.types import Float32, Int32, Int64
-import pyarrow.parquet as pq
+from datetime import timedelta
+
+from feast import Entity, FeatureView, Field, FileSource, ValueType
+from feast.types import Float32
+
+from src.config import FEATURE_SPEC
+from src.data.home_credit_tables import all_feature_names
+from src.data.prepare_home_credit import load_yaml
+
+FEATURE_NAMES: list[str] = all_feature_names(load_yaml(FEATURE_SPEC))
 
 client = Entity(
     name="client",
     join_keys=["client_id"],
+    value_type=ValueType.INT64,
     description="Identifiant unique du dossier/client Home Credit",
 )
 
-PARQUET_REL_PATH = "../data/processed/home_credit_features.parquet"
-
 credit_features_source = FileSource(
     name="credit_features_source",
-    path=PARQUET_REL_PATH,
+    path="../data/processed/home_credit_features.parquet",
     timestamp_field="event_timestamp",
 )
-
-
-def _build_schema_fields() -> list[Field]:
-    parquet_abs_path = (Path(__file__).resolve().parent / PARQUET_REL_PATH).resolve()
-    excluded = {"client_id", "event_timestamp", "default_payment_next_month"}
-    fields: list[Field] = []
-
-    if parquet_abs_path.exists():
-        schema = pq.read_schema(parquet_abs_path)
-        for col_name in schema.names:
-            if col_name in excluded:
-                continue
-            pa_type = schema.field(col_name).type
-            if str(pa_type) in {"int32", "int16", "int8", "uint8", "uint16"}:
-                fields.append(Field(name=col_name, dtype=Int32))
-            elif str(pa_type) in {"int64", "uint32", "uint64"}:
-                fields.append(Field(name=col_name, dtype=Int64))
-            else:
-                fields.append(Field(name=col_name, dtype=Float32))
-    return fields
-
 
 credit_risk_fv = FeatureView(
     name="credit_risk_fv",
     entities=[client],
-    ttl=timedelta(days=365),
-    schema=_build_schema_fields(),
+    # 0 = pas d'expiration : les donnees publiques s'arretent en octobre 2020.
+    ttl=timedelta(0),
+    schema=[Field(name=name, dtype=Float32) for name in FEATURE_NAMES],
     online=True,
     source=credit_features_source,
 )

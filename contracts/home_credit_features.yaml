@@ -1,0 +1,99 @@
+version: 2
+numeric: [amtinstpaidbefduel24m_4187115A, annuity_780A, applicationscnt_867L, avgdbddpdlast24m_3658932P,
+  avgdbddpdlast3m_4187120P, avgdpdtolclosure24_3658938P, avgmaxdpdlast9m_3716943P, cntincpaycont9m_3716944L,
+  cntpmts24_3658933L, credamount_770A, currdebt_22A, disbursedcredamount_1113A, downpmt_116A, eir_270L,
+  interestrate_311L, isbidproduct_1095L, lastrejectcredamount_222A, maxannuity_159A, maxdbddpdlast1m_3658939P,
+  maxdbddpdtollast12m_3658940P, maxdbddpdtollast6m_4187119P, maxdebt4_972A, maxdpdlast12m_727P, maxdpdlast9m_1059P,
+  mindbddpdlast24m_3658935P, mobilephncnt_593L, monthsannuity_845L, numincomingpmts_3546848L, numinstlallpaidearly3d_817L,
+  numinstlsallpaid_934L, numinstlswithoutdpd_562L, numinstpaidearly3d_3546850L, numinsttopaygr_769L, numinstunpaidmax_3546851L,
+  numrejects9m_859L, pctinstlsallpaidearl3d_427L, pctinstlsallpaidlate1d_3546856L, pctinstlsallpaidlate4d_3546849L,
+  pctinstlsallpaidlate6d_3546844L, pmtnum_254L, price_1097A, totaldebt_9A, totalsettled_863A]
+categorical:
+  lastrejectreason_759M: [P121_60_164, P129_162_80, P185_59_178, P196_88_176, P198_131_9, P19_25_34, P30_86_84,
+    P45_84_106, P48_22_32, P52_67_90, P53_10_15, P5_143_178, P64_121_167, P69_72_116, P84_14_61, P94_109_143,
+    P99_56_166, a55475b1]
+tables:
+  static:
+    datelastunpaid_3546854D: [value]
+    firstclxcampaign_1125D: [value]
+    lastdelinqdate_224D: [value]
+    lastrejectdate_50D: [value]
+    maxdpdinstldate_3546855D: [value]
+    validfrom_1069D: [value]
+  cb:
+    birthdate_574D: [value]
+    dateofbirth_337D: [value]
+    days120_123L: [value]
+    days180_256L: [value]
+    days30_165L: [value]
+    days360_512L: [value]
+    days90_310L: [value]
+    pmtaverage_3A: [value]
+    pmtscount_423L: [value]
+    pmtssum_45A: [value]
+    riskassesment_940T: [value]
+  person:
+    birth_259D: [max, min, mean]
+    empl_employedfrom_271D: [max, min, mean]
+  prev:
+    annuity_853A: [min]
+    approvaldate_319D: [min]
+    currdebt_94A: [max, mean]
+    dtlastpmt_581D: [max]
+    employedfrom_700D: [max, min, mean]
+    firstnonzeroinstldate_307D: [max, mean]
+    mainoccupationinc_437A: [mean]
+    maxdpdtolerance_577P: [mean]
+    outstandingdebt_522A: [max, mean]
+    pmtnum_8L: [max, mean]
+    tenor_203L: [max, mean]
+  bureau:
+    dateofcredend_289D: [max, min, mean]
+    dateofcredstart_181D: [min, mean]
+    dateofcredstart_739D: [max, min, mean]
+    dpdmax_139P: [min, mean]
+    dpdmax_757P: [mean]
+    dpdmaxdateyear_596T: [min, mean]
+    dpdmaxdateyear_896T: [mean]
+    instlamount_768A: [mean]
+    monthlyinstlamount_332A: [min]
+    numberofcontrsvalue_358L: [max, mean]
+    numberofinstls_320L: [max, min, mean]
+    numberofoverdueinstlmax_1039L: [max, min, mean]
+    numberofoverdueinstlmax_1151L: [mean]
+    numberofoverdueinstlmaxdat_148D: [max, mean]
+    numberofoverdueinstlmaxdat_641D: [max]
+    overdueamountmax2_14A: [max, min]
+    overdueamountmax2_398A: [mean]
+    overdueamountmax2date_1002D: [max]
+    overdueamountmax2date_1142D: [max, mean]
+    overdueamountmax_155A: [max, min]
+    overdueamountmax_35A: [min, mean]
+    overdueamountmaxdateyear_2T: [mean]
+    prolongationcount_599L: [max, min]
+    refreshdate_3813885D: [min]
+    residualamount_856A: [max, min, mean]
+    totalamount_6A: [max, mean]
+    totalamount_996A: [max, min, mean]
+  bureau_pay:
+    pmts_dpd_1073P: [max, mean]
+    pmts_dpd_303P: [mean]
+    pmts_overdue_1140A: [mean]
+    pmts_overdue_1152A: [mean]
+    rows: [count]
+  tax_a:
+    amount_4527230A: [max]
+    rows: [count]
+  tax_c:
+    processingdate_168D: [min]
+    rows: [count]
+table_categories:
+  person:
+    education_927M: [P106_81_188, P157_18_172, P17_36_170, P33_146_175, P97_36_170, a55475b1]
+    familystate_447L: [DIVORCED, LIVING_WITH_PARTNER, MARRIED, SINGLE, WIDOWED]
+    incometype_1044T: [EMPLOYED, HANDICAPPED, HANDICAPPED_2, HANDICAPPED_3, OTHER, PRIVATE_SECTOR_EMPLOYEE,
+      RETIRED_PENSIONER, SALARIED_GOVT, SELFEMPLOYED]
+  prev:
+    education_1138M: [P106_81_188, P157_18_172, P17_36_170, P33_146_175, P97_36_170, a55475b1]
+    rejectreasonclient_4145042M: [P129_162_80, P19_25_34, P203_151_99, P204_22_168, P30_86_84, P52_67_90,
+      P53_10_15, P59_114_135, P5_143_178, P64_121_167, P69_72_116, P84_14_61, P94_109_143, a55475b1]

@@ -1,0 +1,87 @@
+# Plateforme MLOps T03 — socle de l'étape 0
+# Démarrage : docker compose up --build
+# Services ajoutés aux étapes suivantes : prefect-worker (étape 1), monitoring-reports (étape 6)
+
+name: mlops-t03
+
+services:
+  prefect-server:
+    image: prefecthq/prefect:3-python3.11
+    command: prefect server start --host 0.0.0.0 --port 4200
+    environment:
+      PREFECT_UI_API_URL: http://localhost:4200/api
+      PREFECT_SERVER_ANALYTICS_ENABLED: "false"
+    ports:
+      - "4200:4200"
+    volumes:
+      - prefect-data:/root/.prefect
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4200/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [mlops-network]
+
+  redis:
+    image: redis:7-alpine
+    # noeviction : on ne veut jamais perdre des features silencieusement
+    command: redis-server --maxmemory 256mb --maxmemory-policy noeviction --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [mlops-network]
+
+  mlflow-server:
+    build:
+      context: .
+      dockerfile: docker/mlflow/Dockerfile
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow-data:/mlflow/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [mlops-network]
+
+  serving-api:
+    build:
+      context: .
+      dockerfile: serving/Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      SERVING_MODE: ${SERVING_MODE:-mock}
+      REDIS_HOST: redis
+      MLFLOW_HOST: mlflow-server
+    ports:
+      - "8000:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+      mlflow-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks: [mlops-network]
+
+volumes:
+  prefect-data:
+  redis-data:
+  mlflow-data:
+
+networks:
+  mlops-network:
+    driver: bridge

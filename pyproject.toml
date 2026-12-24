@@ -42,3 +42,7 @@ pythonpath = ["."]
 
 [tool.ruff]
 line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

@@ -1,21 +1,21 @@
-﻿.venv/
+# Python
 __pycache__/
-*.pyc
-*.pyo
+*.py[cod]
+.venv/
+venv/
 .pytest_cache/
 .ruff_cache/
+
+# Secrets
 .env
-data/raw/*.csv
-data/processed/*.parquet
-data/reference/*.parquet
-data/quarantine/*.parquet
-data/predictions/
+
+# Données (seuls les .gitkeep sont versionnés)
+data/*/*
+!data/**/.gitkeep
+
+# Etat local et artefacts générés
 feature_store/data/
 mlruns/
 mlartifacts/
-reports/*.html
-reports/*.json
-
-# Home Credit brut et base SQLite MLflow locale
-data/raw/home_credit/
-mlflow.db
+monitoring/reports/
+*.db

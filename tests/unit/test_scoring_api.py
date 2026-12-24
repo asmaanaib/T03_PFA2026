@@ -75,3 +75,10 @@ def test_new_champion_is_reloaded_and_outage_keeps_the_old_one(monkeypatch):
 
     monkeypatch.setattr(scoring, "_fetch_champion", outage)
     assert scoring.load_champion().version == "2"
+
+
+def test_console_page_is_served():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+    assert 'id="form"' in response.text

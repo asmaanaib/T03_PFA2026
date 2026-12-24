@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Risque de défaut · Scoring crédit</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f6f7f5; --surface: #ffffff; --ink: #16211c; --soft: #5b6862; --line: #dde2de;
+    --brand: #04684a; --on-brand: #ffffff; --track: #e6eae7;
+    --low: #04684a; --low-bg: #e3f1ea; --high: #a63a1c; --high-bg: #fbe9e2;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
+  a { color: inherit; }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .shell { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+
+  header { border-bottom: 1px solid var(--line); background: var(--surface); }
+  header .shell { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; padding-block: 16px; }
+  .name { font-weight: 600; }
+  .status { display: flex; align-items: center; gap: 8px; color: var(--soft); font-size: 14px; }
+  .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--soft); }
+  .status.on::before { background: var(--low); }
+  .status.off::before { background: var(--high); }
+
+  main.shell { padding-block: 40px 56px; }
+  h1 { margin: 0 0 20px; font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -.01em; }
+  h2 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
+  form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+  label { display: block; margin-bottom: 6px; font-size: 14px; color: var(--soft); }
+  .field { width: 100%; height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  #client { width: 260px; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .primary { height: 48px; padding: 0 22px; border: 0; border-radius: 8px; background: var(--brand); color: var(--on-brand); font-weight: 600; cursor: pointer; }
+  .primary:disabled { opacity: .6; cursor: progress; }
+  .examples { margin: 12px 0 0; color: var(--soft); font-size: 14px; }
+  .link { padding: 4px 2px; border: 0; background: none; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font-variant-numeric: tabular-nums; }
+
+  .panel { margin-top: 32px; padding: 32px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  .panel.empty { color: var(--soft); }
+  .message { border-color: var(--high); }
+  .message strong { display: block; margin-bottom: 4px; }
+  .summary { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px; }
+  .caption { margin: 0; color: var(--soft); font-size: 14px; }
+  .score { margin: 0; font-size: 64px; line-height: 1.1; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .score span { font-size: 32px; font-weight: 400; margin-left: 4px; }
+  .decision { padding: 10px 16px; border-radius: 8px; font-weight: 600; }
+  .low .decision { background: var(--low-bg); color: var(--low); }
+  .high .decision { background: var(--high-bg); color: var(--high); }
+
+  .gauge { position: relative; height: 44px; margin-top: 32px; }
+  .track, .fill { position: absolute; top: 16px; height: 12px; border-radius: 6px; }
+  .track { left: 0; right: 0; background: var(--track); }
+  .fill { left: 0; min-width: 4px; transition: width .35s ease-out; }
+  .low .fill { background: var(--low); }
+  .high .fill { background: var(--high); }
+  .mark { position: absolute; top: 4px; width: 2px; height: 36px; margin-left: -1px; background: var(--ink); pointer-events: none; }
+  .mark::after { content: ""; position: absolute; top: 11px; left: -7px; width: 12px; height: 12px; border: 2px solid var(--ink); border-radius: 50%; background: var(--surface); }
+  #threshold { position: absolute; left: -10px; width: calc(100% + 20px); height: 44px; margin: 0; opacity: 0; cursor: ew-resize; }
+  #threshold:focus-visible ~ .mark { outline: 2px solid var(--brand); outline-offset: 8px; }
+  .scale { display: flex; justify-content: space-between; color: var(--soft); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .cutoff { margin: 20px 0 0; }
+  .cutoff strong { font-variant-numeric: tabular-nums; }
+
+  .history { margin-top: 40px; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th { font-size: 14px; font-weight: 400; color: var(--soft); }
+  th, td { padding: 10px 16px 10px 0; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+  td.low { color: var(--low); }
+  td.high { color: var(--high); }
+
+  details { margin-top: 24px; }
+  summary { color: var(--soft); font-size: 14px; cursor: pointer; }
+  pre { overflow-x: auto; padding: 16px; border-radius: 8px; background: var(--page); font: 13px/1.6 Consolas, monospace; }
+  footer { border-top: 1px solid var(--line); color: var(--soft); font-size: 14px; }
+  footer .shell { display: flex; flex-wrap: wrap; gap: 8px 24px; padding-block: 20px; }
+  @media (max-width: 560px) {
+    .shell { padding-inline: 16px; }
+    .panel { padding: 24px 20px; }
+    form > div, #client, .primary { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { .fill { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="shell">
+    <span class="name">Scoring crédit</span>
+    <span class="status" id="status" role="status">Connexion…</span>
+  </div>
+</header>
+
+<main class="shell">
+  <h1>Évaluer le risque de défaut d’un client</h1>
+  <form id="form">
+    <div>
+      <label for="client">Numéro de client</label>
+      <input class="field" id="client" type="number" min="0" step="1" required autocomplete="off">
+    </div>
+    <div id="keyField" hidden>
+      <label for="key">Clé d’accès</label>
+      <input class="field" id="key" type="password" autocomplete="off">
+    </div>
+    <button class="primary" id="submit">Évaluer</button>
+  </form>
+  <p class="examples">Exemples :
+    <button class="link" type="button" data-client="1946918">1946918</button>
+    <button class="link" type="button" data-client="1943812">1943812</button>
+    <button class="link" type="button" data-client="1945636">1945636</button>
+  </p>
+
+  <div aria-live="polite">
+    <section class="panel empty" id="empty">Saisissez un numéro de client pour afficher sa probabilité de défaut.</section>
+    <section class="panel message" id="message" hidden><strong id="messageTitle"></strong><span id="messageText"></span></section>
+  </div>
+
+  <section class="panel" id="result" hidden>
+    <div class="summary">
+      <div>
+        <p class="caption">Client <span id="shownClient"></span>, probabilité de défaut</p>
+        <p class="score" id="score"></p>
+      </div>
+      <div class="decision" id="decision" role="status"></div>
+    </div>
+    <div class="gauge">
+      <div class="track"></div>
+      <div class="fill" id="fill"></div>
+      <input id="threshold" type="range" min="0" step="0.1" aria-label="Seuil d’alerte en pourcentage">
+      <div class="mark" id="mark"></div>
+    </div>
+    <div class="scale"><span>0 %</span><span id="scaleMid"></span><span id="scaleMax"></span></div>
+    <p class="cutoff">Seuil d’alerte : <strong id="cutoff"></strong>
+      <button class="link" type="button" id="reset" hidden>Revenir au seuil du modèle</button></p>
+    <p class="caption">Déplacez le repère pour voir la décision avec un autre seuil.</p>
+    <details>
+      <summary>Détails techniques</summary>
+      <pre id="raw"></pre>
+    </details>
+  </section>
+
+  <section class="history" id="history" hidden>
+    <h2>Dernières évaluations</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Client</th><th>Probabilité</th><th>Décision</th><th>Heure</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <a href="http://localhost:8050/data_drift_report.html" target="_blank" rel="noopener">Rapport de dérive</a>
+    <a href="http://localhost:5000" target="_blank" rel="noopener">Modèles (MLflow)</a>
+    <a href="http://localhost:4200" target="_blank" rel="noopener">Traitements (Prefect)</a>
+    <a href="/docs" target="_blank" rel="noopener">Documentation de l’API</a>
+  </div>
+</footer>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const percent = (value) => (value * 100).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const LABELS = { low: "Sous le seuil d’alerte", high: "Risque élevé, à examiner" };
+  let current = null;
+  const history = [];
+
+  const level = (probability, threshold) => (probability >= threshold ? "high" : "low");
+
+  function show(id) {
+    for (const panel of ["empty", "message", "result"]) $(panel).hidden = panel !== id;
+  }
+
+  function fail(title, text) {
+    $("messageTitle").textContent = title;
+    $("messageText").textContent = text;
+    show("message");
+  }
+
+  async function checkStatus() {
+    try {
+      const response = await fetch("/ready");
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      $("status").textContent = `Modèle en service, version ${data.model_version}`;
+      $("status").className = "status on";
+    } catch {
+      $("status").textContent = "Modèle indisponible";
+      $("status").className = "status off";
+    }
+  }
+
+  function draw() {
+    const { probability, threshold, max } = current;
+    const state = level(probability, threshold);
+    $("result").className = `panel ${state}`;
+    $("decision").textContent = LABELS[state];
+    $("mark").style.left = `${(threshold / max) * 100}%`;
+    $("cutoff").textContent = `${percent(threshold)} %`;
+    $("threshold").setAttribute("aria-valuetext", `${percent(threshold)} %`);
+    $("reset").hidden = threshold === current.modelThreshold;
+  }
+
+  function display(data) {
+    const probability = data.default_probability;
+    // La plupart des scores sont faibles : échelle à 50 %, élargie si nécessaire.
+    const max = Math.max(probability, data.threshold) > 0.5 ? 1 : 0.5;
+    current = { probability, threshold: data.threshold, modelThreshold: data.threshold, max };
+    $("shownClient").textContent = data.client_id;
+    $("score").textContent = percent(probability);
+    const unit = document.createElement("span");
+    unit.textContent = "%";
+    $("score").append(unit);
+    $("fill").style.width = `${(probability / max) * 100}%`;
+    $("scaleMid").textContent = `${max * 50} %`;
+    $("scaleMax").textContent = `${max * 100} %`;
+    $("threshold").max = max * 100;
+    $("threshold").value = data.threshold * 100;
+    $("raw").textContent = JSON.stringify(data, null, 2);
+    draw();
+    show("result");
+  }
+
+  function remember(data) {
+    history.unshift(data);
+    history.splice(6);
+    $("rows").replaceChildren(...history.map((item) => {
+      const row = document.createElement("tr");
+      const state = level(item.default_probability, item.threshold);
+      const open = document.createElement("button");
+      open.type = "button";
+      open.className = "link";
+      open.textContent = item.client_id;
+      open.addEventListener("click", () => display(item));
+      const time = new Date(item.timestamp).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+      for (const content of [open, `${percent(item.default_probability)} %`, LABELS[state], time]) {
+        const cell = document.createElement("td");
+        cell.append(content);
+        row.append(cell);
+      }
+      row.children[2].className = state;
+      return row;
+    }));
+    $("history").hidden = false;
+  }
+
+  async function evaluate(clientId) {
+    $("submit").disabled = true;
+    $("submit").textContent = "Évaluation…";
+    try {
+      const response = await fetch("/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-API-Key": $("key").value },
+        body: JSON.stringify({ client_id: clientId }),
+      });
+      if (response.ok) {
+        const data = await response.json();
+        display(data);
+        remember(data);
+      } else if (response.status === 404) {
+        fail("Client introuvable", `Aucune donnée récente pour le client ${clientId}. Vérifiez le numéro.`);
+      } else if (response.status === 401) {
+        $("keyField").hidden = false;
+        $("key").focus();
+        fail("Clé d’accès requise", "Saisissez la clé d’accès, puis relancez l’évaluation.");
+      } else if (response.status === 422) {
+        fail("Numéro non valide", "Le numéro de client doit être un nombre entier positif.");
+      } else {
+        fail("Évaluation impossible", "Le modèle ou les données clients sont indisponibles. Réessayez dans un instant.");
+      }
+    } catch {
+      fail("Connexion perdue", "Le service de scoring ne répond pas. Vérifiez qu’il est démarré.");
+    } finally {
+      $("submit").disabled = false;
+      $("submit").textContent = "Évaluer";
+    }
+  }
+
+  $("form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    evaluate(Number($("client").value));
+  });
+  document.querySelectorAll("[data-client]").forEach((button) => button.addEventListener("click", () => {
+    $("client").value = button.dataset.client;
+    evaluate(Number(button.dataset.client));
+  }));
+  $("threshold").addEventListener("input", (event) => {
+    current.threshold = Number(event.target.value) / 100;
+    draw();
+  });
+  $("reset").addEventListener("click", () => {
+    current.threshold = current.modelThreshold;
+    $("threshold").value = current.threshold * 100;
+    draw();
+  });
+
+  checkStatus();
+  setInterval(checkStatus, 60000);
+  // Lien direct vers un client : /?client=1943812
+  const requested = new URLSearchParams(location.search).get("client");
+  if (requested) {
+    $("client").value = requested;
+    $("form").requestSubmit();
+  }
+</script>
+</body>
+</html>

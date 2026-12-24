@@ -1,18 +1,34 @@
-# Plateforme MLOps T03 — socle de l'étape 0
-# Démarrage : docker compose up --build
-# Services ajoutés aux étapes suivantes : prefect-worker (étape 1), monitoring-reports (étape 6)
+# Plateforme MLOps T03 : docker compose up --build -d
+# Les données et l'Online Store restent sur le poste (dossiers montés).
 
 name: mlops-t03
 
+x-app: &app
+  build:
+    context: .
+    dockerfile: docker/app/Dockerfile
+  image: mlops-t03-app
+  env_file:
+    - path: .env
+      required: false
+  volumes:
+    - ./data:/app/data
+    - ./feature_store/data:/app/feature_store/data
+    - ./monitoring/reports:/app/monitoring/reports
+  networks: [mlops-network]
+
+x-app-env: &app-env
+  MLFLOW_TRACKING_URI: http://mlflow-server:5000
+  PREFECT_API_URL: http://prefect-server:4200/api
+
 services:
   prefect-server:
-    image: prefecthq/prefect:3-python3.11
+    image: prefecthq/prefect:3-python3.12
     command: prefect server start --host 0.0.0.0 --port 4200
     environment:
       PREFECT_UI_API_URL: http://localhost:4200/api
       PREFECT_SERVER_ANALYTICS_ENABLED: "false"
-    ports:
-      - "4200:4200"
+    ports: ["127.0.0.1:4200:4200"]
     volumes:
       - prefect-data:/root/.prefect
     healthcheck:
@@ -22,27 +38,11 @@ services:
       retries: 12
     networks: [mlops-network]
 
-  redis:
-    image: redis:7-alpine
-    # noeviction : on ne veut jamais perdre des features silencieusement
-    command: redis-server --maxmemory 256mb --maxmemory-policy noeviction --appendonly yes
-    ports:
-      - "6379:6379"
-    volumes:
-      - redis-data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-    networks: [mlops-network]
-
   mlflow-server:
     build:
       context: .
       dockerfile: docker/mlflow/Dockerfile
-    ports:
-      - "5000:5000"
+    ports: ["127.0.0.1:5000:5000"]
     volumes:
       - mlflow-data:/mlflow/data
     healthcheck:
@@ -52,34 +52,36 @@ services:
       retries: 12
     networks: [mlops-network]
 
-  serving-api:
-    build:
-      context: .
-      dockerfile: serving/Dockerfile
-    env_file:
-      - path: .env
-        required: false
-    environment:
-      SERVING_MODE: ${SERVING_MODE:-mock}
-      REDIS_HOST: redis
-      MLFLOW_HOST: mlflow-server
-    ports:
-      - "8000:8000"
+  # Exécute les flows planifiés : données, dérive, réentraînement.
+  prefect-worker:
+    <<: *app
+    command: python -m pipelines.serve
+    environment: *app-env
     depends_on:
-      redis:
-        condition: service_healthy
-      mlflow-server:
-        condition: service_healthy
+      prefect-server: { condition: service_healthy }
+      mlflow-server: { condition: service_healthy }
+    restart: unless-stopped
+
+  serving-api:
+    <<: *app
+    environment: *app-env
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      mlflow-server: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 10s
       timeout: 5s
-      retries: 6
-    networks: [mlops-network]
+      retries: 12
+
+  # Rapports Evidently : http://localhost:8050/data_drift_report.html
+  monitoring-reports:
+    <<: *app
+    command: python -m http.server 8050 --directory /app/monitoring/reports
+    ports: ["127.0.0.1:8050:8050"]
 
 volumes:
   prefect-data:
-  redis-data:
   mlflow-data:
 
 networks:

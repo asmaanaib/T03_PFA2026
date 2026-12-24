@@ -51,6 +51,27 @@ def test_missing_model_returns_503(monkeypatch):
 
     monkeypatch.setattr(scoring, "load_champion", unavailable)
     assert client.post("/predict", json={"client_id": 1}).status_code == 503
-    health = client.get("/health")
-    assert health.status_code == 200
-    assert health.json()["model"]["ready"] is False
+    assert client.get("/ready").status_code == 503
+    assert client.get("/health").status_code == 200
+
+
+def test_api_key_is_required_when_configured(ready_api, monkeypatch):
+    monkeypatch.setenv("API_KEY", "secret")
+    assert client.post("/predict", json={"client_id": 1}).status_code == 401
+    headers = {"X-API-Key": "secret"}
+    assert client.post("/predict", json={"client_id": 1}, headers=headers).status_code == 200
+
+
+def test_new_champion_is_reloaded_and_outage_keeps_the_old_one(monkeypatch):
+    champions = [scoring.Champion(None, "1", 0.5), scoring.Champion(None, "2", 0.5)]
+    monkeypatch.setattr(scoring, "_champion", None)
+    monkeypatch.setattr(scoring, "CHAMPION_CHECK_SECONDS", 0)
+    monkeypatch.setattr(scoring, "_fetch_champion", lambda current: champions.pop(0))
+    assert scoring.load_champion().version == "1"
+    assert scoring.load_champion().version == "2"
+
+    def outage(current):
+        raise scoring.ServiceUnavailable("MLflow arrete")
+
+    monkeypatch.setattr(scoring, "_fetch_champion", outage)
+    assert scoring.load_champion().version == "2"

@@ -1,4 +1,4 @@
-﻿"""Definitions Feast (Feature-as-Code), derivees de contracts/home_credit_features.yaml."""
+"""Definitions Feast (Feature-as-Code), derivees de contracts/home_credit_features.yaml."""
 
 from datetime import timedelta
 

@@ -143,8 +143,7 @@ def load_table(
     """Une ligne par dossier, colonnes nommees comme dans le contrat."""
     source = SOURCES[table]
     parts = [
-        _aggregate_file(path, columns, source.one_row_per_case)
-        for path in source_files(train_dir, table)
+        _aggregate_file(path, columns, source.one_row_per_case) for path in source_files(train_dir, table)
     ]
     df = pd.concat(parts)
     if not df.index.is_unique:
@@ -188,9 +187,7 @@ def encode_categories(column: pa.ChunkedArray, vocabulary: list[str]) -> np.ndar
     return np.where(codes < 0, np.nan, codes).astype("float32")
 
 
-def load_tables(
-    train_dir: Path, spec: dict[str, Any], decision_days: pd.Series
-) -> list[pd.DataFrame]:
+def load_tables(train_dir: Path, spec: dict[str, Any], decision_days: pd.Series) -> list[pd.DataFrame]:
     """Toutes les features du contrat, alignees sur l'index (case_id) de `decision_days`."""
     frames = [
         load_table(train_dir, table, columns, decision_days)

@@ -1,4 +1,4 @@
-﻿"""Modele XGBoost (gere nativement les valeurs manquantes)."""
+"""Modele XGBoost (gere nativement les valeurs manquantes)."""
 
 from __future__ import annotations
 
@@ -25,9 +25,7 @@ MAX_TREES = 2000
 EARLY_STOPPING_ROUNDS = 50
 
 
-def build_xgboost_model(
-    n_estimators: int, random_state: int = 42, **overrides: Any
-) -> XGBClassifier:
+def build_xgboost_model(n_estimators: int, random_state: int = 42, **overrides: Any) -> XGBClassifier:
     """Pas de ponderation des classes : les probabilites restent interpretables,
     et le desequilibre est traite par le seuil de decision."""
     params: dict[str, Any] = {

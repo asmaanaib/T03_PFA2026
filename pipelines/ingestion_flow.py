@@ -1,4 +1,4 @@
-﻿"""Flow Prefect du Lot 1 : validation et preparation des donnees Home Credit."""
+"""Flow Prefect du Lot 1 : validation et preparation des donnees Home Credit."""
 
 from prefect import flow, get_run_logger, task
 from prefect.cache_policies import NO_CACHE

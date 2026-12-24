@@ -22,7 +22,12 @@ def write_raw(root, base=None, second_partition=None):
     ).to_parquet(train / "train_static_0_0.parquet")
     if second_partition is None:
         second_partition = pd.DataFrame(
-            {"case_id": [2, 3], "annuity_780A": [12.0, None], "credamount_770A": [3.0, 4.0], "cat": ["a", "b"]}
+            {
+                "case_id": [2, 3],
+                "annuity_780A": [12.0, None],
+                "credamount_770A": [3.0, 4.0],
+                "cat": ["a", "b"],
+            }
         )
     second_partition.to_parquet(train / "train_static_0_1.parquet")
     return root
@@ -54,9 +59,7 @@ def test_category_code_is_the_same_in_every_partition(tmp_path):
 
 def many_rows(n=100):
     base = pd.DataFrame({"case_id": range(n), "date_decision": "2019-01-01", "target": 0})
-    static = pd.DataFrame(
-        {"case_id": range(2, n), "annuity_780A": 1.0, "credamount_770A": 1.0, "cat": "a"}
-    )
+    static = pd.DataFrame({"case_id": range(2, n), "annuity_780A": 1.0, "credamount_770A": 1.0, "cat": "a"})
     return base, static
 
 

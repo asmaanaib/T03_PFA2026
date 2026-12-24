@@ -10,22 +10,48 @@ STATE_FILE = Path("data/processed/project_progress.json")
 STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
 
 DEFAULT_STEPS = [
-    {"step": "1. Pipeline donnees & features (1.53M lignes, 150 features)", "status": "Termine", "notes": "13 sources, lignes invalides en quarantaine"},
-    {"step": "2. Feature Store Feast", "status": "Termine", "notes": "150 features, 7 derniers jours materialises"},
-    {"step": "3. Baseline & XGBoost (reglage sur validation)", "status": "Termine", "notes": "Decoupage temporel"},
-    {"step": "4. API /predict (Feast + champion MLflow)", "status": "Termine", "notes": "Predictions journalisees"},
-    {"step": "5. Notebook evaluation (ROC, PR, seuils)", "status": "A faire", "notes": "A executer apres l'entrainement"},
-    {"step": "6. Docker Compose & CI", "status": "A faire", "notes": ""},
-    {"step": "7. Planification, alertes, reentrainement", "status": "A faire", "notes": ""},
+    {"step": "1. Donnees et features", "status": "Termine", "notes": "1.53M dossiers, 150 features"},
+    {"step": "2. Feature Store Feast", "status": "Termine", "notes": "Entrainement et inference"},
+    {
+        "step": "3. Modele et registre MLflow",
+        "status": "Termine",
+        "notes": "Promotion avec validation humaine",
+    },
+    {"step": "4. API /predict", "status": "Termine", "notes": "Predictions journalisees"},
+    {"step": "5. Notebook evaluation", "status": "Termine", "notes": "Evalue le champion"},
+    {"step": "6. Derive, alerte, reentrainement", "status": "Termine", "notes": "Planifie dans Prefect"},
+    {"step": "7. Docker Compose, CI, tests", "status": "Termine", "notes": ""},
+    {"step": "8. Rapport, slides, demonstration", "status": "A faire", "notes": ""},
 ]
 
 # Decoupage temporel (20 % les plus recents en test).
 DEFAULT_RUNS = [
-    {"Run": "Regression logistique (131 features)", "ROC-AUC": 0.7622, "PR-AUC": 0.0920, "Recall@0.50": 0.7180, "Precision@0.50": 0.0597, "F1@0.50": 0.1103},
-    {"Run": "XGBoost 400 arbres (131 features)", "ROC-AUC": 0.8017, "PR-AUC": 0.1400, "Recall@0.50": 0.7628, "Precision@0.50": 0.0654, "F1@0.50": 0.1205},
-    {"Run": "XGBoost final (150 features, seuil 0.122)", "ROC-AUC": 0.8541, "PR-AUC": 0.1893, "Recall@0.50": None, "Precision@0.50": None, "F1@0.50": None},
+    {
+        "Run": "Regression logistique (131 features)",
+        "ROC-AUC": 0.7622,
+        "PR-AUC": 0.0920,
+        "Recall@0.50": 0.7180,
+        "Precision@0.50": 0.0597,
+        "F1@0.50": 0.1103,
+    },
+    {
+        "Run": "XGBoost 400 arbres (131 features)",
+        "ROC-AUC": 0.8017,
+        "PR-AUC": 0.1400,
+        "Recall@0.50": 0.7628,
+        "Precision@0.50": 0.0654,
+        "F1@0.50": 0.1205,
+    },
+    {
+        "Run": "XGBoost final (150 features, seuil 0.122)",
+        "ROC-AUC": 0.8541,
+        "PR-AUC": 0.1893,
+        "Recall@0.50": None,
+        "Precision@0.50": None,
+        "F1@0.50": None,
+    },
 ]
-DEFAULT_NOTE = "Lancer train_flow sur la base MLflow du projet, puis executer le notebook."
+DEFAULT_NOTE = "Preparer le rapport et la demonstration."
 
 if STATE_FILE.exists():
     saved = json.loads(STATE_FILE.read_text(encoding="utf-8"))

@@ -1,10 +1,12 @@
-"""API de scoring (RF-05) : /health, /predict et console HTML."""
+"""API de scoring (RF-05) : /health, /ready, /predict et console HTML."""
 
+import os
+import secrets
 import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import HTMLResponse
 
 from contracts.schemas import PredictRequest, PredictResponse
@@ -18,18 +20,36 @@ app = FastAPI(
 )
 
 
+def check_api_key(x_api_key: str | None = Header(default=None)) -> None:
+    """Exige X-API-Key seulement si la variable API_KEY est definie."""
+    expected = os.getenv("API_KEY", "")
+    if expected and not secrets.compare_digest((x_api_key or "").encode(), expected.encode()):
+        raise HTTPException(status_code=401, detail="Cle API invalide")
+
+
 @app.get("/health", tags=["Monitoring"])
-def health() -> dict[str, Any]:
-    """Le service repond ; `model` indique si un champion compatible est charge."""
+def health() -> dict[str, str]:
+    """Le processus repond."""
+    return {"status": "ok", "service": "mlops-t03-api"}
+
+
+@app.get("/ready", tags=["Monitoring"])
+def ready() -> dict[str, Any]:
+    """L'API peut predire : champion charge et Online Store lisible (sinon 503)."""
     try:
         champion = scoring.load_champion()
-        model = {"ready": True, "version": champion.version, "threshold": champion.threshold}
+        scoring.fetch_features(0)
     except scoring.ServiceUnavailable as exc:
-        model = {"ready": False, "detail": str(exc)}
-    return {"status": "ok", "service": "mlops-t03-api", "model": model}
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return {"ready": True, "model_version": champion.version, "threshold": champion.threshold}
 
 
-@app.post("/predict", response_model=PredictResponse, tags=["Prediction"])
+@app.post(
+    "/predict",
+    response_model=PredictResponse,
+    tags=["Prediction"],
+    dependencies=[Depends(check_api_key)],
+)
 def predict(payload: PredictRequest) -> PredictResponse:
     try:
         champion = scoring.load_champion()
@@ -37,9 +57,7 @@ def predict(payload: PredictRequest) -> PredictResponse:
     except scoring.ServiceUnavailable as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     if features is None:
-        raise HTTPException(
-            status_code=404, detail=f"Client {payload.client_id} absent de l'Online Store"
-        )
+        raise HTTPException(status_code=404, detail=f"Client {payload.client_id} absent de l'Online Store")
 
     probability = scoring.score(champion.model, features)
     threshold = champion.threshold if payload.threshold is None else payload.threshold
@@ -101,6 +119,8 @@ def dashboard_ui() -> str:
         <input id="clientId" type="number" min="0" value="" placeholder="Client present dans l'Online Store" />
         <label for="threshold">Seuil de decision (vide = seuil du modele)</label>
         <input id="threshold" type="number" step="0.01" min="0" max="1" />
+        <label for="apiKey">Cle API (si exigee)</label>
+        <input id="apiKey" type="password" autocomplete="off" />
         <button id="btnPredict" title="Envoie POST /predict avec client_id et threshold ; retourne probabilite, classe et version du modele.">
           Calculer le risque client
         </button>
@@ -113,15 +133,15 @@ def dashboard_ui() -> str:
       <div class="card">
         <h3 style="margin-top:0">2. Verifier l'etat & ouvrir les outils</h3>
         <div class="row">
-          <button id="btnHealth" title="Envoie GET /health pour verifier le service et le modele champion.">
-            Verifier /health
+          <button id="btnHealth" title="Envoie GET /ready pour verifier le service et le modele champion.">
+            Verifier /ready
           </button>
           <a class="btn secondary" href="/docs" target="_blank" title="Ouvre Swagger UI dans un nouvel onglet pour inspecter le schema OpenAPI.">
             Ouvrir Swagger (/docs)
           </a>
         </div>
         <p class="action-desc">
-          <strong>Verifier /health :</strong> etat du service et du modele champion (<code>GET /health</code>).<br/>
+          <strong>Verifier /ready :</strong> etat du service et du modele champion (<code>GET /ready</code>).<br/>
           <strong>Swagger :</strong> documentation technique interactive (aucune modification).
         </p>
         <div class="row" style="margin-top:12px">
@@ -134,7 +154,7 @@ def dashboard_ui() -> str:
 
     <div class="card">
       <h3 style="margin-top:0">Reponse JSON en direct</h3>
-      <pre id="output">Clique sur "Calculer le risque client" ou "Verifier /health" pour voir la reponse.</pre>
+      <pre id="output">Clique sur "Calculer le risque client" ou "Verifier /ready" pour voir la reponse.</pre>
     </div>
   </div>
 
@@ -144,7 +164,7 @@ def dashboard_ui() -> str:
 
     document.getElementById("btnHealth").addEventListener("click", async () => {
       out.textContent = "Verification en cours...";
-      const res = await fetch("/health");
+      const res = await fetch("/ready");
       const data = await res.json();
       out.textContent = JSON.stringify(data, null, 2);
     });
@@ -156,7 +176,7 @@ def dashboard_ui() -> str:
       out.textContent = "Calcul du score en cours...";
       const res = await fetch("/predict", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-API-Key": document.getElementById("apiKey").value },
         body: JSON.stringify({ client_id, threshold })
       });
       const data = await res.json();

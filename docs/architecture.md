@@ -6,6 +6,8 @@
 * **Méthodologie :** Scrumban (4 sprints de 2 séances) avec GitHub Flow
 * **Cas d'usage :** Prédiction du défaut de paiement / de l'attrition client sur un jeu de données public structuré **disposant d'une dimension temporelle** (voir §1.3)
 
+> **Écarts de la version réalisée (24/12/2026) :** ce document décrit la conception initiale. Le jeu de données est Home Credit et non UCI ; l'Online Store est SQLite et non Redis ; la validation repose sur `contracts/data_contract.yaml` et non Pandera ; la promotion compare la ROC-AUC. Prometheus, les tests de charge et la mesure de performance sur labels différés ne sont pas réalisés. Le `README.md` fait foi.
+
 > **Changements par rapport à la v1 :** registre MLflow par *aliases* (`@champion` / `@challenger`) au lieu des *stages* dépréciés ; ajout d'un worker Prefect exécutant l'ETL et l'entraînement ; Redis comme Online Store par défaut ; préprocessing embarqué dans le modèle ; distinction *data drift* / *prediction drift* / *performance drift* avec labels différés ; validation de données outillée (Pandera) ; exigences non fonctionnelles chiffrées ; contrats d'interface enrichis ; section risques ; planning aligné sur les séances.
 
 ---

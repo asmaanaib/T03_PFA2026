@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import logging
 import math
 import threading
+import time
 from functools import lru_cache
 from typing import Any, NamedTuple
 
@@ -23,13 +25,20 @@ from src.config import (
 from src.data.home_credit_tables import all_feature_names
 from src.data.prepare_home_credit import load_yaml
 
+logger = logging.getLogger(__name__)
 _log_lock = threading.Lock()
+_model_lock = threading.Lock()
 
 
 class Champion(NamedTuple):
     model: Any
     version: str
     threshold: float
+
+
+CHAMPION_CHECK_SECONDS = 60
+_champion: Champion | None = None
+_checked_at = 0.0
 
 
 class ServiceUnavailable(RuntimeError):
@@ -41,17 +50,15 @@ def feature_names() -> list[str]:
     return all_feature_names(load_yaml(FEATURE_SPEC))
 
 
-@lru_cache(maxsize=1)
-def load_champion() -> Champion:
-    """Charge le champion une seule fois : redemarrer l'API apres une promotion."""
+def _fetch_champion(current: Champion | None) -> Champion:
     import mlflow
     import mlflow.xgboost
 
     try:
         mlflow.set_tracking_uri(tracking_uri())
-        version = mlflow.MlflowClient().get_model_version_by_alias(
-            REGISTERED_MODEL_NAME, CHAMPION_ALIAS
-        )
+        version = mlflow.MlflowClient().get_model_version_by_alias(REGISTERED_MODEL_NAME, CHAMPION_ALIAS)
+        if current is not None and current.version == str(version.version):
+            return current
         model = mlflow.xgboost.load_model(f"models:/{REGISTERED_MODEL_NAME}/{version.version}")
     except Exception as exc:
         raise ServiceUnavailable(f"Modele champion indisponible : {exc}") from exc
@@ -63,6 +70,21 @@ def load_champion() -> Champion:
     if THRESHOLD_TAG not in version.tags:
         raise ServiceUnavailable(f"Le champion v{version.version} n'a pas de seuil : reentrainer")
     return Champion(model, str(version.version), float(version.tags[THRESHOLD_TAG]))
+
+
+def load_champion() -> Champion:
+    """Champion en memoire ; une nouvelle promotion est prise en compte en 60 s au plus."""
+    global _champion, _checked_at
+    with _model_lock:
+        if _champion is None or time.monotonic() - _checked_at >= CHAMPION_CHECK_SECONDS:
+            try:
+                _champion = _fetch_champion(_champion)
+            except ServiceUnavailable:
+                if _champion is None:
+                    raise
+                logger.warning("Verification du champion impossible, v%s conservee", _champion.version)
+            _checked_at = time.monotonic()
+        return _champion
 
 
 @lru_cache(maxsize=1)

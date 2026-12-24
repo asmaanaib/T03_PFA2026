@@ -135,9 +135,7 @@ def validate_rows(
         reasons = reasons.where(~mask, reasons + reason + ";")
     rejected_mask = reasons != ""
 
-    rejected = base[rejected_mask.to_numpy()].assign(
-        motif=reasons[rejected_mask].str.rstrip(";").to_numpy()
-    )
+    rejected = base[rejected_mask.to_numpy()].assign(motif=reasons[rejected_mask].str.rstrip(";").to_numpy())
     ok = ~rejected_mask
     valid = pd.DataFrame(
         {

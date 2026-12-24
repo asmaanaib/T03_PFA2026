@@ -22,9 +22,11 @@ from src.config import (
     CHAMPION_ALIAS,
     FEATURES_PARQUET,
     REGISTERED_MODEL_NAME,
+    STATUS_TAG,
     THRESHOLD_TAG,
     tracking_uri,
 )
+from src.data.training_set import load_training_frame
 from src.models.train_baseline import (
     TIMESTAMP_COLUMN,
     build_baseline_pipeline,
@@ -138,9 +140,12 @@ def register_and_promote_model(
     baseline_auc: float,
     champion_auc: float | None,
     threshold: float,
+    auto_promote: bool = True,
     model_name: str = REGISTERED_MODEL_NAME,
 ) -> dict[str, Any]:
-    promoted, reason = decide_promotion(candidate_auc, baseline_auc, champion_auc)
+    eligible, reason = decide_promotion(candidate_auc, baseline_auc, champion_auc)
+    promoted = eligible and auto_promote
+    status = "approved" if promoted else "pending" if eligible else "rejected"
     alias = CHAMPION_ALIAS if promoted else CHALLENGER_ALIAS
 
     version = mlflow.register_model(model_uri=model_uri, name=model_name).version
@@ -149,35 +154,34 @@ def register_and_promote_model(
     client.set_model_version_tag(model_name, version, THRESHOLD_TAG, repr(threshold))
     client.set_registered_model_alias(name=model_name, alias=alias, version=version)
     client.set_model_version_tag(model_name, version, "promotion_decision", reason)
+    client.set_model_version_tag(model_name, version, STATUS_TAG, status)
     get_run_logger().info("%s version %s -> alias '%s' (%s)", model_name, version, alias, reason)
-    return {"version": str(version), "alias": alias, "promoted": promoted, "reason": reason}
+    return {"version": str(version), "alias": alias, "status": status, "reason": reason}
 
 
 @flow(name="lot2-train-and-track")
 def run_training_flow(
-    parquet_path: str = str(FEATURES_PARQUET),
+    auto_promote: bool = True,
     experiment_name: str = "credit_default_mlops_t03",
     test_size: float = 0.2,
     random_state: int = 42,
     max_trees: int = MAX_TREES,
 ) -> dict[str, Any]:
-    path = Path(parquet_path)
-    dataset_hash = compute_file_sha256(path)
+    """Avec auto_promote=False, un bon candidat attend `python -m pipelines.promote`."""
+    dataset_hash = compute_file_sha256(FEATURES_PARQUET)
     mlflow.set_tracking_uri(tracking_uri())
     mlflow.set_experiment(experiment_name)
 
-    df = pd.read_parquet(path)
+    df = load_training_frame()
     is_train = df[TIMESTAMP_COLUMN] < temporal_cutoff(df[TIMESTAMP_COLUMN], test_size)
     tuning = tune_task(df[is_train], random_state, max_trees)
     x_train, x_test, y_train, y_test = temporal_split(df, test_size)
     del df
     baseline = log_baseline_run(x_train, x_test, y_train, y_test, dataset_hash, random_state)
-    model_uri, xgb = log_xgboost_run(
-        x_train, x_test, y_train, y_test, dataset_hash, random_state, tuning
-    )
+    model_uri, xgb = log_xgboost_run(x_train, x_test, y_train, y_test, dataset_hash, random_state, tuning)
     champion_auc = get_champion_auc(REGISTERED_MODEL_NAME, x_test, y_test)
     registry = register_and_promote_model(
-        model_uri, xgb["roc_auc"], baseline["roc_auc"], champion_auc, tuning["threshold"]
+        model_uri, xgb["roc_auc"], baseline["roc_auc"], champion_auc, tuning["threshold"], auto_promote
     )
 
     summary = {"tuning": tuning, "baseline": baseline, "xgboost": xgb, "registry": registry}

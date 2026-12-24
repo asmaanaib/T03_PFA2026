@@ -1,4 +1,4 @@
-﻿"""Baseline (regression logistique) et outils communs : chargement, decoupage, metriques."""
+"""Baseline (regression logistique) et outils communs : chargement, decoupage, metriques."""
 
 from __future__ import annotations
 

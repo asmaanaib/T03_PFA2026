@@ -7,6 +7,7 @@ import pytest
 from monitoring.generate_drift_report import (
     generate_report,
     load_predictions,
+    population_stability_index,
     split_reference_current,
 )
 
@@ -41,3 +42,9 @@ def test_too_few_predictions_is_an_error(tmp_path):
     log.write_text(json.dumps({"features": {"a": 1.0}}) + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="minimum"):
         load_predictions(log)
+
+
+def test_psi_measures_score_shift():
+    scores = np.random.default_rng(0).beta(2, 20, size=5000)
+    assert population_stability_index(scores[:2500], scores[2500:]) < 0.05
+    assert population_stability_index(scores, scores * 3) > 0.2
